@@ -285,6 +285,33 @@ test("loader adds the gate headers and injects the system opening on chat reques
   }
 })
 
+test("loader fetch works when called detached (no this binding)", async () => {
+  // magpie 把 fetch 当普通函数交给 AI SDK（this === undefined）；0.1.5 的
+  // this.handle403 / this.send 曾让所有 chat 请求报 "undefined is not an object"。
+  const hooks = await CCodePlugin()
+  const original = globalThis.fetch
+  globalThis.fetch = async () => new Response("{}", { status: 200 })
+  try {
+    const loaded = await hooks.auth.loader(async () => ({ type: "api", key: "sk-test" }))
+    const detached = loaded.fetch
+
+    const res = await detached("https://api.ccode.si/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "glm-5.3-flash", messages: [{ role: "user", content: "hi" }] }),
+    })
+    assert.equal(res.status, 200)
+
+    const req = new Request("https://api.ccode.si/v1/chat/completions", {
+      method: "POST",
+      body: JSON.stringify({ model: "glm-5.3-flash", messages: [{ role: "user", content: "hi" }] }),
+    })
+    const res2 = await detached(req, { method: "POST" })
+    assert.equal(res2.status, 200)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
 test("withSystemOpening preserves agent system and is idempotent", () => {
   // agent 已有 system：开头句补在前面，原内容不丢
   const withSys = [{ role: "system", content: "Be concise." }, { role: "user", content: "hi" }]

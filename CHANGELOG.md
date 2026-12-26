@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 — 2026-12-26
+
+修 0.1.5 引入的致命 bug（所有 chat 请求报 `undefined is not an object (evaluating 'this.handle403')`）：
+
+- loader 的 `fetch` 里 `this.handle403` / `this.send` 依赖方法调用绑定，但 magpie 把 `fetch` 当普通函数交给 AI SDK（`this === undefined`），请求拿到上游响应后直接抛错。`handle403` / `send` 改为 loader 闭包内的普通函数，不再依赖 `this`。
+- 新增回归测试：解构后独立调用 `fetch`，覆盖字符串 body 与 `Request` 对象两条路径。
+- 27/27 单测；真机经 magpie `provider test ccode` 返回 200。
+
 ## 0.1.5 — 2026-12-24
 
 修 issue #2（CLI 1.12.9 起服务端收紧外部调用校验，2026-12-24 九门探针矩阵实锤）：
